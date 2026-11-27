@@ -405,6 +405,15 @@ async function renderManage() {
     </section>
 
     <section class="card card-pad">
+      <h2>📥 Import old data</h2>
+      <p class="small muted" style="margin-top:6px">Pick the import file (.json) made from the old Excel sheet. Weeks someone already saved here are kept as they are.</p>
+      <div class="row" style="margin-top:12px">
+        <input class="input grow" type="file" id="imp-file" accept=".json,application/json" aria-label="Import file">
+        <button class="btn btn-primary" id="imp-go">Import</button>
+      </div>
+    </section>
+
+    <section class="card card-pad">
       <h2>🎉 Public holidays</h2>
       <form class="row" id="h-form" style="margin-top:12px">
         <input class="input" type="date" id="h-date" required style="flex:1 1 130px">
@@ -516,6 +525,35 @@ async function renderManage() {
   };
   $("#x-xlsx").onclick = (e) => { const r = range(); if (r) busy(e.currentTarget, "Preparing…", () => exportRange(r[0], r[1], "xlsx")); };
   $("#x-pdf").onclick = (e) => { const r = range(); if (r) busy(e.currentTarget, "Preparing…", () => exportRange(r[0], r[1], "pdf")); };
+
+  $("#imp-go").onclick = (e) => {
+    const file = $("#imp-file").files[0];
+    if (!file) { toast("Pick the import file first.", true); return; }
+    const btn = e.currentTarget;
+    busy(btn, "Importing…", async () => {
+      let data;
+      try { data = JSON.parse(await file.text()); } catch { toast("That file isn't a valid import file.", true); return; }
+      const all = Array.isArray(data?.plans) ? data.plans : [];
+      const ids = new Set(S.people.map((p) => p.id));
+      const valid = all.filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.week) && ids.has(p.person) && p.days);
+      if (!valid.length) { toast("Nothing to import. Add the people first, then import.", true); return; }
+      const weeks = valid.map((p) => p.week).sort();
+      const existing = new Set((await S.store.listPlansRange(weeks[0], weeks[weeks.length - 1])).map((p) => `${p.week}_${p.person}`));
+      const todo = valid.filter((p) => !existing.has(`${p.week}_${p.person}`));
+      const skippedPeople = all.length - valid.length;
+      if (!todo.length) { toast("Everything in this file is already here."); return; }
+      if (!confirm(`Import ${todo.length} person-weeks (${weeks[0]} to ${weeks[weeks.length - 1]})?`)) return;
+      let done = 0;
+      for (let i = 0; i < todo.length; i += 20) {
+        await Promise.all(todo.slice(i, i + 20).map((p) =>
+          S.store.savePlan({ person: p.person, week: p.week, days: p.days, notes: String(p.notes || "").slice(0, 500), edits: 0 })));
+        done = Math.min(i + 20, todo.length);
+        btn.textContent = `Importing… ${done}/${todo.length}`;
+      }
+      toast(`Imported ${done} person-weeks.${skippedPeople ? ` Skipped ${skippedPeople} for people not on the list.` : ""}`);
+      renderBoard();
+    });
+  };
 
   $("#h-form").onsubmit = async (e) => {
     e.preventDefault();
