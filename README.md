@@ -64,7 +64,6 @@ The team names are **not** stored in this public repo; they live only in your Fi
 
 - **The page is public to anyone who has its address.** It's marked `noindex` so search engines skip it, but don't post the address publicly.
 - Personal links only decide **who can edit**. If someone opens a colleague's link, they could edit that colleague's days, so links should be sent privately.
-- **"Not you?"** at the top right makes a device forget a link (e.g. on a shared computer).
 
 ## Customising ([`js/config.js`](js/config.js))
 

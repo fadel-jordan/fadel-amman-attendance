@@ -83,13 +83,7 @@ function drawWho() {
   if (!S.me) { who.hidden = true; return; }
   who.hidden = false;
   who.innerHTML = `<span class="avatar">${esc(initials(S.person?.name || "Admin"))}</span>
-    <span class="who-name">${esc(S.person?.name || "Admin")}</span>${S.admin ? `<span class="badge brand">Admin</span>` : ""}
-    <button type="button" class="link small" id="forget" title="Stop recognising me on this device">Not you?</button>`;
-  $("#forget").onclick = async () => {
-    if (!confirm("Forget your personal link on this device? You can open it again any time.")) return;
-    await S.store.forgetMe();
-    location.reload();
-  };
+    <span class="who-name">${esc(S.person?.name || "Admin")}</span>${S.admin ? `<span class="badge brand">Admin</span>` : ""}`;
 }
 
 function render() {
@@ -163,7 +157,7 @@ async function renderMine() {
         <button class="btn btn-primary btn-sm" id="week-save" ${dirty() && !locked ? "" : "hidden"}>Save</button>
         <span class="small muted mine-note">${status}</span>
       </div>
-      <p class="small muted legend-line">Tap a day: 🏢 in office → 🌴 on leave → 🏠 home. Required: ${EXPECTED_OFFICE_DAYS} days a week (${REDUCED_OFFICE_DAYS} in a holiday or leave week).</p>`;
+      <p class="small muted legend-line">Tap a day: 🏢 in office → 🌴 on leave → 🏠 home. Required: ${EXPECTED_OFFICE_DAYS} days a week.</p>`;
 
     $$("[data-def]", box).forEach((b) => (b.onclick = () => {
       const k = b.dataset.def;

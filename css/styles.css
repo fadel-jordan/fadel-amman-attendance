@@ -487,3 +487,6 @@ button.pill.none { background: transparent; }
   .brand-sub { display: none; }
   .page-head h1 { font-size: 22px; }
 }
+
+/* Disclaimer footer */
+.site-foot { max-width: 1200px; margin: 8px auto 28px; padding: 0 16px; text-align: center; font-size: 12px; color: var(--muted, #6b7a90); }
