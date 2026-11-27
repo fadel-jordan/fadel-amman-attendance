@@ -5,7 +5,7 @@ import { weekStats, daysFor } from "./compliance.js";
 
 const H2C = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
 const JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
-const TXT = { office: "Office", home: "Home", vacation: "Vacation", sick: "Sick", holiday: "Holiday" };
+const TXT = { office: "Office", home: "Home", vacation: "Off", sick: "Off", holiday: "Holiday" };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const teamRank = (t) => { const i = TEAMS.indexOf(t); return i < 0 ? TEAMS.length : i; };
@@ -87,7 +87,7 @@ export function sheetHTML({ year, month, people, plans, holidays, editable = fal
       </tfoot>
     </table>
     <div class="snap-foot">
-      <span class="k office">Office</span><span class="k home">Home</span><span class="k vacation">Vacation</span><span class="k sick">Sick</span><span class="k holiday">Holiday</span>
+      <span class="k office">Office</span><span class="k home">Home</span><span class="k vacation">Off = vacation/holiday/sick</span><span class="k holiday">Public holiday</span>
       <span class="rule">Requirement: ${EXPECTED_OFFICE_DAYS} office days per week (${REDUCED_OFFICE_DAYS} in holiday/leave weeks)</span>
     </div>
   </div>`;

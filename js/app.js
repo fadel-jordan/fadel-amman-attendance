@@ -25,9 +25,9 @@ const S = {
   myWeek: weekOf(),  // week shown in "My days" (this or next)
 };
 
-const LABEL = { office: "Office", home: "Home", vacation: "Leave", sick: "Sick", holiday: "Holiday" };
-const ICON = { office: "🏢", home: "🏠", vacation: "🌴", sick: "🤒", holiday: "🎉" };
-const CYCLE = ["", "office", "home", "vacation", "sick"];
+const LABEL = { office: "Office", home: "Home", vacation: "Vacation/Holiday/Sick", sick: "Vacation/Holiday/Sick", holiday: "Public holiday" };
+const ICON = { office: "🏢", home: "🏠", vacation: "🌴", sick: "🌴", holiday: "🎉" };
+const CYCLE = ["", "office", "home", "vacation"];
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -157,7 +157,7 @@ async function renderMine() {
         <button class="btn btn-primary btn-sm" id="week-save" ${dirty() && !locked ? "" : "hidden"}>Save</button>
         <span class="small muted mine-note">${status}</span>
       </div>
-      <p class="small muted legend-line">Tap a day: 🏢 in office → 🌴 on leave → 🏠 home. Required: ${EXPECTED_OFFICE_DAYS} days a week.</p>`;
+      <p class="small muted legend-line">Tap a day: 🏢 in office → 🌴 vacation/holiday/sick → 🏠 home. Required: ${EXPECTED_OFFICE_DAYS} days a week.</p>`;
 
     $$("[data-def]", box).forEach((b) => (b.onclick = () => {
       const k = b.dataset.def;
@@ -278,7 +278,7 @@ async function drawWeek(body) {
               <td><div class="person"><span class="avatar">${esc(initials(p.name))}</span><span class="nm">${esc(p.name)}</span>${eff[p.id].source === "default" ? `<span class="tiny" title="Usual days">⭐</span>` : ""}</div></td>
               ${DAY_KEYS.map((k, i) => {
                 const st = statusOf(p.id, i);
-                const txt = st ? `${ICON[st]} ${LABEL[st]}` : "—";
+                const txt = st ? `${ICON[st]} ${st === "vacation" || st === "sick" ? "Off" : LABEL[st]}` : "—";
                 return `<td class="${dates[i] === today ? "td-today" : ""}">${S.admin && st !== "holiday"
                   ? `<button type="button" class="pill ${st || "none"}" data-person="${esc(p.id)}" data-day="${k}" title="Click to change">${txt}</button>`
                   : `<span class="pill ${st || "none"}">${txt}</span>`}</td>`;
@@ -290,7 +290,7 @@ async function drawWeek(body) {
         <tfoot><tr><td>In the office</td>${counts.map((n, i) => `<td class="${dates[i] === today ? "td-today" : ""}">${isHol(dates[i]) ? "🎉" : `<b>${n}</b>`}</td>`).join("")}<td></td></tr></tfoot>
       </table>
     </div>
-    <div class="legend">${["office", "home", "vacation", "sick", "holiday"].map((s) => `<span class="pill ${s}">${ICON[s]} ${LABEL[s]}</span>`).join("")}<span class="small muted">⭐ = usual days</span></div>`
+    <div class="legend">${["office", "home", "vacation", "holiday"].map((s) => `<span class="pill ${s}">${ICON[s]} ${s === "vacation" ? "Off = Vacation/Holiday/Sick" : LABEL[s]}</span>`).join("")}<span class="small muted">⭐ = usual days</span></div>`
     : `<div class="empty">No one on the list yet.</div>`;
 
   if (S.admin) {

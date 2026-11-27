@@ -7,7 +7,7 @@ import { weekStats, daysFor } from "./compliance.js";
 import { sortPeople } from "./sheet.js";
 
 const LIB = "https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js";
-export const STATUS_TEXT = { office: "Office", home: "Home", vacation: "Vacation", sick: "Sick", holiday: "Holiday" };
+export const STATUS_TEXT = { office: "Office", home: "Home", vacation: "Vacation/Holiday/Sick", sick: "Vacation/Holiday/Sick", holiday: "Holiday" };
 
 let libPromise;
 function loadLib() {
