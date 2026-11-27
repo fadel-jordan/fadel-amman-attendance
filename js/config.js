@@ -48,7 +48,7 @@ export const TEAM_ALIASES = {
 //   • any national holiday, vacation or sick day in it → REDUCED_OFFICE_DAYS (1)
 //   • the whole week off                              → 0
 // The portal starts here. Earlier attendance lives in the old Google Sheet.
-export const START_WEEK = "2026-11-16";
+export const START_WEEK = "2026-11-23";
 export const OLD_DATA_URL = "https://docs.google.com/spreadsheets/d/1AOYQx2y7gK4DJb-o5mRzRqtHJjhANs1-M-VB8Zaa-EE/edit?gid=0#gid=0";
 
 export const EXPECTED_OFFICE_DAYS = 2;
