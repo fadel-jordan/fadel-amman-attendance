@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// FADEL Office Attendance Portal: Firestore security rules.
+// Paste this into Firebase console → Firestore Database → Rules → Publish.
+//
+// Everyone can READ the attendance (the home page is public).
+// Only someone who opened a valid personal link can WRITE, and only their own row.
+// The admin link (links/{token}.admin == true) can change everything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hasSession() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/sessions/$(request.auth.uid));
+    }
+    function myLink() {
+      return get(/databases/$(database)/documents/links/$(
+        get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data.token)).data;
+    }
+    function isAdmin() {
+      return hasSession() && myLink().get('admin', false) == true;
+    }
+    function myPerson() {
+      return myLink().get('personId', '');
+    }
+
+    // Public
+    match /people/{personId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        hasSession() && myPerson() == personId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['defaults'])
+        && request.resource.data.defaults is list
+        && request.resource.data.defaults.size() <= 200
+      );
+    }
+
+    match /plans/{planId} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() || (
+        hasSession()
+        && request.resource.data.person == myPerson()
+        && planId == request.resource.data.week + '_' + request.resource.data.person
+        && (resource == null || resource.data.person == myPerson())
+        // only the current week or future weeks
+        && request.resource.data.weekStart > request.time - duration.value(7, 'd')
+        // first save has edits = 0; each later save adds 1; at most 2 changes
+        && (
+          (resource == null && request.resource.data.edits == 0)
+          || (resource != null && request.resource.data.edits == resource.data.get('edits', 0) + 1)
+        )
+        && request.resource.data.edits <= 2
+      );
+    }
+
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Personal links: can be looked up only by their exact (secret) token.
+    match /links/{token} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // A device's anonymous session → which link it opened.
+    match /sessions/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token'])
+        && exists(/databases/$(database)/documents/links/$(request.resource.data.token));
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

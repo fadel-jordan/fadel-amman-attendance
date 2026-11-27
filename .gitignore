@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+Thumbs.db
+# team list: kept out of the public repo, used for local demo + Admin "Add people"
+roster.local.json
