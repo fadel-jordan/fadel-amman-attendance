@@ -8,12 +8,12 @@
 // ─────────────────────────────────────────────────────────────
 
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID",
+  apiKey: "AIzaSyC6sIRxPn-GNPxiO1jBtHj-gT9pM8qBBFE",
+  authDomain: "fadel-amman-attendance.firebaseapp.com",
+  projectId: "fadel-amman-attendance",
+  storageBucket: "fadel-amman-attendance.firebasestorage.app",
+  messagingSenderId: "853509838122",
+  appId: "1:853509838122:web:8b61814667deed791b7a53",
 };
 
 // Only e-mail addresses on this domain can register.
