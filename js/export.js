@@ -2,7 +2,7 @@
 // Date | Day | one column per person, week totals, monthly total), plus
 // a Summary tab and a Raw Data tab.
 import { DAY_KEYS, DAY_NAMES, MONTHS, fromISO, toISO, weekOf, shiftWeek, fmtShort, monthWeekdays } from "./dates.js";
-import { EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS } from "./config.js";
+import { EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS, START_WEEK } from "./config.js";
 import { weekStats, daysFor } from "./compliance.js";
 import { sortPeople } from "./sheet.js";
 
@@ -84,7 +84,7 @@ export async function exportExcel({ from, to, users, plans, holidays }) {
   const raw = [];
 
   for (const [yy, mm] of months) {
-    const days = monthWeekdays(yy, mm);
+    const days = monthWeekdays(yy, mm).filter((iso) => iso >= START_WEEK);
     const rows = [];
     const merges = [];
     const header = ["Date", "Day", ...people.map((p) => p.name)];
@@ -138,7 +138,7 @@ export async function exportExcel({ from, to, users, plans, holidays }) {
   const last = toISO(new Date(ty, tm, 0));
   const nowWeek = weekOf();
   const weeks = [];
-  for (let w = weekOf(fromISO(first)); w <= last && w <= nowWeek; w = shiftWeek(w, 1)) if (w >= first) weeks.push(w);
+  for (let w = weekOf(fromISO(first)); w <= last && w <= nowWeek; w = shiftWeek(w, 1)) if (w >= first && w >= START_WEEK) weeks.push(w);
   const isHol = (iso) => natHol.has(iso);
   const planOf = (id, w) => { const d = effDays(id, w); return d ? { days: d } : null; };
   const grid = people.map((p) => weeks.map((w) => {

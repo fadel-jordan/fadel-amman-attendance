@@ -1,6 +1,6 @@
 // Month sheet: the old Excel layout as a web table, plus image / PDF snapshots for HR.
 import { DAY_KEYS, DAY_NAMES, MONTHS, fromISO, toISO, weekOf, fmtShort, monthWeekdays, pad } from "./dates.js";
-import { EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS, TEAMS } from "./config.js";
+import { EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS, TEAMS, START_WEEK } from "./config.js";
 import { weekStats, daysFor } from "./compliance.js";
 
 const H2C = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
@@ -31,7 +31,7 @@ export function sheetHTML({ year, month, people, plans, holidays, editable = fal
     return plan(person, weekOf(fromISO(iso)))?.[DAY_KEYS[fromISO(iso).getDay() - 1]] || "";
   };
   const ppl = sortPeople(people);
-  const days = monthWeekdays(year, month);
+  const days = monthWeekdays(year, month).filter((iso) => iso >= START_WEEK);
   const today = toISO(new Date());
   const nowWeek = weekOf();
   const monthCount = ppl.map(() => 0);

@@ -114,6 +114,12 @@ async function createFirebaseStore() {
         updatedAt: F.serverTimestamp(),
       });
     },
+    async deletePlansBefore(week) {
+      const q = F.query(F.collection(db, "plans"), F.where("week", "<", week));
+      const docs = (await F.getDocs(q)).docs;
+      for (let i = 0; i < docs.length; i += 20) await Promise.all(docs.slice(i, i + 20).map((d) => F.deleteDoc(d.ref)));
+      return docs.length;
+    },
     async listPlansRange(fromWeek, toWeek) {
       const q = F.query(F.collection(db, "plans"), F.where("week", ">=", fromWeek), F.where("week", "<=", toWeek));
       return (await F.getDocs(q)).docs.map((d) => d.data());
@@ -186,6 +192,7 @@ async function createDemoStore() {
       db.plans[pid(p.week, p.person)] = { person: p.person, week: p.week, days: p.days, notes: p.notes || "", edits: p.edits || 0 };
       save(); return wait();
     },
+    async deletePlansBefore(w) { const ks = Object.keys(db.plans).filter((k) => db.plans[k].week < w); ks.forEach((k) => delete db.plans[k]); save(); return wait(ks.length); },
     async listPlansRange(a, b) { return wait(Object.values(db.plans).filter((p) => p.week >= a && p.week <= b)); },
     async getHolidays() { return db.holidays || DEFAULT_HOLIDAYS; },
     async saveHolidays(list) { db.holidays = list; save(); },

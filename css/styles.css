@@ -490,3 +490,4 @@ button.pill.none { background: transparent; }
 
 /* Disclaimer footer */
 .site-foot { max-width: 1200px; margin: 8px auto 28px; padding: 0 16px; text-align: center; font-size: 12px; color: var(--muted, #6b7a90); }
+.board-head .old-data { white-space: nowrap; }

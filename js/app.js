@@ -4,7 +4,9 @@
 //   • Opened with the admin link: click any cell to override, image / PDF / Excel,
 //     people & links, holidays.
 import { createStore, slug, loadLocalRoster, linkURL } from "./store.js";
-import { isDemo, TEAMS, TEAM_ALIASES, EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS } from "./config.js";
+import { isDemo, TEAMS, TEAM_ALIASES, EXPECTED_OFFICE_DAYS, REDUCED_OFFICE_DAYS, START_WEEK, OLD_DATA_URL } from "./config.js";
+const START_MONTH = START_WEEK.slice(0, 7);
+const startLabel = () => fmtShort(START_WEEK) + " " + START_WEEK.slice(0, 4);
 import { weekStats, daysFor, defaultFor, withDefault } from "./compliance.js";
 import { DAY_KEYS, DAY_NAMES, MONTHS, weekOf, shiftWeek, weekDates, fmtShort, fmtWeekRange, relWeekLabel, fromISO, toISO, pad } from "./dates.js";
 import { sheetHTML, monthWeekRange, sortPeople, downloadPNG, copyImage, downloadPDF } from "./sheet.js";
@@ -196,6 +198,7 @@ async function renderBoard() {
   const box = $("#board");
   const view = S.view;
   const isWeek = view === "week";
+  const atStart = isWeek ? S.week <= START_WEEK : `${S.y}-${pad(S.m + 1)}` <= START_MONTH;
   const label = isWeek ? `<b>${relWeekLabel(S.week)}</b><span>${fmtWeekRange(S.week)}</span>` : `<b>${MONTHS[S.m]} ${S.y}</b><span>${S.y === now0.getFullYear() && S.m === now0.getMonth() ? "This month" : "&nbsp;"}</span>`;
   box.innerHTML = `
     <div class="board-head">
@@ -204,11 +207,12 @@ async function renderBoard() {
         <button type="button" data-view="month" class="${!isWeek ? "active" : ""}">Month</button>
       </div>
       <div class="week-nav">
-        <button class="btn icon-btn" id="b-prev" aria-label="Previous">‹</button>
+        <button class="btn icon-btn" id="b-prev" aria-label="Previous" ${atStart ? "disabled" : ""}>‹</button>
         <div class="week-label">${label}</div>
         <button class="btn icon-btn" id="b-next" aria-label="Next">›</button>
         <button class="btn btn-sm" id="b-today" ${(isWeek ? S.week === weekOf() : S.y === now0.getFullYear() && S.m === now0.getMonth()) ? "hidden" : ""}>Today</button>
       </div>
+      <a class="link small old-data" href="${OLD_DATA_URL}" target="_blank" rel="noopener">📁 Before ${startLabel()}: old sheet ↗</a>
       ${S.admin ? `<div class="share">
         <button class="btn btn-sm" id="s-copy" title="Copy the month sheet as an image">📋 Copy image</button>
         <button class="btn btn-sm" id="s-png">🖼 PNG</button>
@@ -220,6 +224,7 @@ async function renderBoard() {
 
   $$("[data-view]", box).forEach((b) => (b.onclick = () => { S.view = b.dataset.view; renderBoard(); }));
   const step = (n) => {
+    if (n < 0 && atStart) return;
     if (isWeek) S.week = shiftWeek(S.week, n);
     else { const d = new Date(S.y, S.m + n, 1); S.y = d.getFullYear(); S.m = d.getMonth(); }
     renderBoard();
@@ -393,9 +398,9 @@ async function renderManage() {
     <section class="card card-pad">
       <h2>📊 Export several months</h2>
       <div class="row" style="margin-top:12px">
-        <input class="input grow" type="month" id="x-from" value="${now0.getFullYear()}-01" aria-label="From month">
+        <input class="input grow" type="month" id="x-from" min="${START_MONTH}" value="${START_MONTH}" aria-label="From month">
         <span class="muted">to</span>
-        <input class="input grow" type="month" id="x-to" value="${thisM}" aria-label="To month">
+        <input class="input grow" type="month" id="x-to" min="${START_MONTH}" value="${thisM}" aria-label="To month">
       </div>
       <div class="row" style="margin-top:10px">
         <button class="btn btn-primary" id="x-xlsx">📊 Excel</button>
@@ -405,8 +410,12 @@ async function renderManage() {
     </section>
 
     <section class="card card-pad">
-      <h2>📥 Import old data</h2>
-      <p class="small muted" style="margin-top:6px">Pick the import file (.json) made from the old Excel sheet. Weeks someone already saved here are kept as they are.</p>
+      <h2>📁 Old data</h2>
+      <p class="small muted" style="margin-top:6px">The portal starts on ${startLabel()}. Everything before that is in the <a class="link" href="${OLD_DATA_URL}" target="_blank" rel="noopener">old Google Sheet ↗</a>.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-danger" id="old-clear">🗑 Remove data before ${startLabel()}</button>
+      </div>
+      <p class="small muted" style="margin-top:14px">Import weeks from ${startLabel()} onwards (.json file). Weeks someone already saved here are kept as they are.</p>
       <div class="row" style="margin-top:12px">
         <input class="input grow" type="file" id="imp-file" accept=".json,application/json" aria-label="Import file">
         <button class="btn btn-primary" id="imp-go">Import</button>
@@ -521,7 +530,7 @@ async function renderManage() {
     const f = $("#x-from").value;
     const t = $("#x-to").value;
     if (!f || !t || f > t) { toast("Pick a valid month range.", true); return null; }
-    return [f, t];
+    return [f < START_MONTH ? START_MONTH : f, t];
   };
   $("#x-xlsx").onclick = (e) => { const r = range(); if (r) busy(e.currentTarget, "Preparing…", () => exportRange(r[0], r[1], "xlsx")); };
   $("#x-pdf").onclick = (e) => { const r = range(); if (r) busy(e.currentTarget, "Preparing…", () => exportRange(r[0], r[1], "pdf")); };
@@ -535,12 +544,12 @@ async function renderManage() {
       try { data = JSON.parse(await file.text()); } catch { toast("That file isn't a valid import file.", true); return; }
       const all = Array.isArray(data?.plans) ? data.plans : [];
       const ids = new Set(S.people.map((p) => p.id));
-      const valid = all.filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.week) && ids.has(p.person) && p.days);
+      const valid = all.filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.week) && p.week >= START_WEEK && ids.has(p.person) && p.days);
       if (!valid.length) { toast("Nothing to import. Add the people first, then import.", true); return; }
       const weeks = valid.map((p) => p.week).sort();
       const existing = new Set((await S.store.listPlansRange(weeks[0], weeks[weeks.length - 1])).map((p) => `${p.week}_${p.person}`));
       const todo = valid.filter((p) => !existing.has(`${p.week}_${p.person}`));
-      const skippedPeople = all.length - valid.length;
+      const skippedPeople = all.filter((p) => p.week >= START_WEEK).length - valid.length;
       if (!todo.length) { toast("Everything in this file is already here."); return; }
       if (!confirm(`Import ${todo.length} person-weeks (${weeks[0]} to ${weeks[weeks.length - 1]})?`)) return;
       let done = 0;
@@ -551,6 +560,15 @@ async function renderManage() {
         btn.textContent = `Importing… ${done}/${todo.length}`;
       }
       toast(`Imported ${done} person-weeks.${skippedPeople ? ` Skipped ${skippedPeople} for people not on the list.` : ""}`);
+      renderBoard();
+    });
+  };
+
+  $("#old-clear").onclick = (e) => {
+    if (!confirm(`Permanently delete every saved week before ${startLabel()}? This can't be undone. (The old Google Sheet isn't touched.)`)) return;
+    busy(e.currentTarget, "Removing…", async () => {
+      const n = await S.store.deletePlansBefore(START_WEEK);
+      toast(n ? `Removed ${n} old person-weeks.` : "Nothing before that date.");
       renderBoard();
     });
   };
