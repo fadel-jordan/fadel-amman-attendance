@@ -24,7 +24,7 @@ const S = {
   week: weekOf(),
   y: now0.getFullYear(),
   m: now0.getMonth(),
-  myWeek: weekOf(),  // week shown in "My days" (this or next)
+  myWeek: weekOf(),  // week shown in "My days" (last, this or next)
 };
 
 const LABEL = { office: "Office", home: "Home", vacation: "Vacation/Holiday/Sick", sick: "Vacation/Holiday/Sick", holiday: "Public holiday" };
@@ -133,7 +133,7 @@ async function renderMine() {
     box.innerHTML = `
       <div class="mine-head">
         <h2>Hi ${esc(S.person.name.split(" ")[0])} 👋</h2>
-        <span class="req ${s.met ? "met" : "missed"}">${s.met ? "✓" : "✗"} ${s.office}/${s.target} this week</span>
+        <span class="req ${s.met ? "met" : "missed"}">${s.met ? "✓" : "✗"} ${s.office}/${s.target} ${relWeekLabel(week).toLowerCase()}</span>
       </div>
       <div class="mine-row">
         <div class="mine-label">⭐ Usually in</div>
@@ -144,6 +144,7 @@ async function renderMine() {
       <div class="mine-row">
         <div class="mine-label">
           <div class="seg seg-sm">
+            ${shiftWeek(weekOf(), -1) >= START_WEEK ? `<button type="button" data-w="-1" class="${week === shiftWeek(weekOf(), -1) ? "active" : ""}">Last week</button>` : ""}
             <button type="button" data-w="0" class="${week === weekOf() ? "active" : ""}">This week</button>
             <button type="button" data-w="1" class="${week === shiftWeek(weekOf(), 1) ? "active" : ""}">Next week</button>
           </div>

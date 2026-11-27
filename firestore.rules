@@ -44,8 +44,8 @@ service cloud.firestore {
         && request.resource.data.person == myPerson()
         && planId == request.resource.data.week + '_' + request.resource.data.person
         && (resource == null || resource.data.person == myPerson())
-        // only the current week or future weeks
-        && request.resource.data.weekStart > request.time - duration.value(7, 'd')
+        // last week, the current week or future weeks
+        && request.resource.data.weekStart > request.time - duration.value(14, 'd')
         // first save has edits = 0; each later save adds 1; at most 2 changes
         && (
           (resource == null && request.resource.data.edits == 0)
